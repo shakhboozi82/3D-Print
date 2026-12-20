@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14171c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Photo to 3D Print</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+  <script type="module" crossorigin src="./assets/index-vZNcCg_v.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CZVcATVm.css">
+</head>
+<body>
+<header>
+  <img src="icon.svg" alt="" width="30" height="30">
+  <h1>Photo to 3D Print</h1>
+  <span id="where" class="pill"></span>
+  <button id="openSettings" class="ghost" aria-label="Settings">Settings</button>
+</header>
+
+<main>
+  <section id="left">
+    <div class="card">
+      <h2>1. Your photo</h2>
+      <div id="drop" class="drop">
+        <img id="preview" alt="" hidden>
+        <p id="dropHint">Take a photo or choose an image.<br><small>Best: one object, plain background, good light.</small></p>
+      </div>
+      <div class="row">
+        <label class="btn primary" for="camera">Take photo</label>
+        <input id="camera" type="file" accept="image/*" capture="environment" hidden>
+        <label class="btn" for="pick">Choose image</label>
+        <input id="pick" type="file" accept="image/*" hidden>
+        <label class="btn" for="model3d">Open 3D file</label>
+        <input id="model3d" type="file" accept=".glb,.stl,.obj,model/gltf-binary,model/stl" hidden>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. Make it 3D</h2>
+      <div class="tabs" role="tablist" id="modes">
+        <button role="tab" data-mode="ai" aria-selected="true">AI 3D model</button>
+        <button role="tab" data-mode="cutout">Color cutout</button>
+        <button role="tab" data-mode="relief">Relief tile</button>
+        <button role="tab" data-mode="litho">Lithophane</button>
+      </div>
+      <p id="modeHelp" class="help"></p>
+      <div id="optsPhoto" class="grid" hidden>
+        <label>Base thickness (mm) <input id="base" type="number" min="0.4" max="20" step="0.2" value="3"></label>
+        <label>Detail depth (mm) <input id="depth" type="number" min="0" max="20" step="0.2" value="1.6"></label>
+        <label id="tolWrap">Background removal <input id="tol" type="range" min="4" max="60" value="18"></label>
+        <label id="invWrap"><span><input id="invert" type="checkbox"> Dark parts stick out</span></label>
+        <label id="frameWrap"><span><input id="frame" type="checkbox" checked> Add a frame</span></label>
+        <label>Detail <select id="res"><option value="140">Low (fast)</option><option value="220" selected>Normal</option><option value="320">High</option></select></label>
+      </div>
+      <button id="generate" class="btn primary wide" disabled>Make 3D model</button>
+      <div id="progress" hidden><div class="bar"><i id="barFill"></i></div><span id="progressText"></span> <button id="cancel" class="link">Cancel</button></div>
+      <p id="error" class="error" role="alert" hidden></p>
+    </div>
+  </section>
+
+  <section id="right">
+    <div class="card viewer-card">
+      <div id="viewer"><p id="emptyView">Your 3D model shows here.<br>Drag to spin, pinch or scroll to zoom.</p></div>
+      <div id="stats" class="stats"></div>
+    </div>
+
+    <div class="card" id="tune" hidden>
+      <h2>3. Colors and size</h2>
+      <div class="grid">
+        <label>Number of colors <select id="ncolors">
+          <option value="1">1 (single filament)</option><option value="2">2</option><option value="3">3</option><option value="4" selected>4 (AMS lite)</option>
+          <option value="5">5</option><option value="6">6</option><option value="8">8</option></select></label>
+        <div><span class="lbl">Filament colors (tap to change)</span><div id="swatches" class="swatches"></div></div>
+      </div>
+      <div class="grid size">
+        <label>Width X (mm) <input id="sx" type="number" min="1" step="1"></label>
+        <label>Depth Y (mm) <input id="sy" type="number" min="1" step="1"></label>
+        <label>Height Z (mm) <input id="sz" type="number" min="1" step="1"></label>
+      </div>
+      <div class="row">
+        <button class="btn small" data-size="0.5">Half</button>
+        <button class="btn small" data-size="2">Double</button>
+        <button class="btn small" id="maxFit">Biggest that fits</button>
+        <button class="btn small" id="rotX">Tip over</button>
+        <button class="btn small" id="rotZ">Turn 90°</button>
+      </div>
+      <p id="fit" class="help"></p>
+    </div>
+
+    <div class="card" id="actions" hidden>
+      <h2>4. Print it</h2>
+      <button id="send" class="btn primary wide">Send to printer (Bambu Studio)</button>
+      <div class="row">
+        <button id="save3mf" class="btn">Save 3MF (with colors)</button>
+        <button id="saveStl" class="btn">Save STL (1 color)</button>
+      </div>
+      <p id="sendMsg" class="help"></p>
+    </div>
+  </section>
+</main>
+
+<dialog id="settings">
+  <form method="dialog">
+    <h2>Settings</h2>
+    <label>AI engine (for "AI 3D model")
+      <select id="engine"><option value="own">My own AI server (TRELLIS.2)</option><option value="meshy">Meshy (paid service)</option></select>
+    </label>
+    <div id="ownBox" class="grid">
+      <label>Server address <input id="serverUrl" autocomplete="off" placeholder="https://..." inputmode="url"></label>
+      <label>Server token <input id="serverToken" type="password" autocomplete="off"></label>
+    </div>
+    <div id="meshyBox">
+      <label>Meshy API key <input id="key" type="password" autocomplete="off" placeholder="msy_..."></label>
+      <p class="help">Get one at meshy.ai → API (Pro plan). About 30 credits per model.</p>
+    </div>
+    <p class="help">Saved only on this device.</p>
+    <div id="phoneBox" hidden>
+      <h3>Use it from your phone</h3>
+      <label><span><input id="lan" type="checkbox"> Turn on phone link</span></label>
+      <div id="lanInfo" class="help"></div>
+    </div>
+    <div id="pinBox" hidden>
+      <label>Phone link PIN (shown in the desktop app) <input id="pin" inputmode="numeric" maxlength="6"></label>
+    </div>
+    <div class="row end"><button class="btn primary" value="ok">Done</button></div>
+  </form>
+</dialog>
+
+</body>
+</html>
